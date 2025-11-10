@@ -2,16 +2,9 @@ import { cn } from '@/lib/utils'
 import { ArrowUp, AtSign, ChevronDown, Loader2, Paperclip } from 'lucide-react'
 import React from 'react'
 import { useRef, useState, useEffect } from 'react'
-import TextareaAutosize from 'react-textarea-autosize'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '../ui/dropdown-menu'
 import { useChatStore } from '@/store/chatStore'
-import { Button } from '../ui/button'
-import { ButtonGroup } from '../ui/button-group'
+import {AnimatePresence, motion} from 'framer-motion'
+
 
 export const PromptField = ({
   handleSend,
@@ -28,18 +21,9 @@ export const PromptField = ({
   onStop: () => void
   messages: any
 }) => {
-  const { setInput } = useChatStore()
-  const textareaRef = useRef<any>(null)
-  const { activeTab, setActiveTab } = useChatStore()
+  const { setInput,  } = useChatStore()
   const [isTextareaFocused, setIsTextareaFocused] = useState(false)
-  useEffect(() => {
-    const textarea = textareaRef.current
-    if (textarea) {
-      textarea.style.height = 'auto'
-      textarea.style.height = `${textarea.scrollHeight}px`
-    }
-  }, [input])
-
+ 
   const suggestionExamples = [
     'List investors investing in German SaaS companies',
     'Find IT services companies in Germany with <50 employees',
@@ -53,14 +37,16 @@ export const PromptField = ({
   }
   return (
     <div className="relative">
-      <div
+<AnimatePresence>
+     { isTextareaFocused && messages.length <= 0 && <motion.div
         className={cn(
-          'absolute origin-bottom inset-x-0 top-0 z-40 transition-all duration-300 ease-out',
-          {
-            'hidden -translate-y-[calc(100%+1rem)]': !isTextareaFocused,
-            'pointer-events-auto opacity-100 -translate-y-[calc(100%+0.25rem)]': isTextareaFocused,
-          }
+          'absolute origin-bottom inset-x-0 -top-29 z-10 transition-all duration-300 ease-out',
         )}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 10 }}
+        transition={{ duration: 0.3 }}
+        key="suggestions"
       >
         <div className="rounded-lg border border-border bg-background p-3">
           <p className="text-xs font-medium text-muted-foreground mb-1">Examples:</p>
@@ -78,41 +64,18 @@ export const PromptField = ({
             ))}
           </ul>
         </div>
-      </div>
+      </motion.div>}
+      </AnimatePresence>
       <form
         onSubmit={internalHandleSend}
-        className="focus-within:border-gray-300 bg-background border-gray-300 relative rounded-xl border transition-shadow"
+        className="focus-within:border-gray-300 bg-background border-gray-300 relative rounded-xl border transition-shadow z-20"
       >
-        {/* <div className="px-3 pt-1">
-          <div className="grid grid-cols-2 p-1 w-full rounded-md gap-2 bg-accent/60">
-            <button
-              type="button"
-              className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
-                'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Companies',
-              })}
-              onClick={() => setActiveTab('Companies')}
-            >
-              Companies
-            </button>
-            <button
-              type="button"
-              className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
-                'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Investors',
-              })}
-              onClick={() => setActiveTab('Investors')}
-            >
-              Investors
-            </button>
-          </div>
-        </div> */}
         <div className="@container/textarea bg-background relative z-10 grid min-h-[100px] rounded-xl overflow-hidden">
-          <TextareaAutosize
-            ref={textareaRef}
+          <textarea
             value={input}
             onChange={handleInputChange}
             autoFocus
-            minRows={5}
-            maxRows={6}
+            rows={4}
             onFocus={() => setIsTextareaFocused(true)}
             onBlur={() => {
               setTimeout(() => {
@@ -130,7 +93,7 @@ export const PromptField = ({
             id="chat-main-textarea"
             name="content"
             className={cn(
-              'resize-none max-h-34 overflow-auto w-full flex-1 p-3 pb-1.5 text-sm outline-none ring-0 placeholder:text-gray-500'
+              'resize-none max-h-[160px] overflow-auto w-full flex-1 p-3 pb-1.5 text-xs outline-none ring-0 placeholder:text-gray-500'
               // { "max-h-[150px]": messages.length > 0 }
             )}
           />

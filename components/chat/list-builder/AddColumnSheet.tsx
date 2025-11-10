@@ -31,7 +31,7 @@ export function AddColumnSheet() {
   const [columns, setColumns] = useState<SchemaColumnType[]>([])
   const [outputDataType, setOutputDataType] = useState<string>('text')
   const [prompt, setPrompt] = useState<string>('')
-  console.log({ activeListData })
+  // console.log({ activeListData })
   const availableColumns =
     activeList?.columns?.filter((column: SchemaColumnType) => column.default_visible === false) ||
     []

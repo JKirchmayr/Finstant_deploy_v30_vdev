@@ -21,16 +21,6 @@ export default function ListPanel({ listData, title, type }: ListBuilderProps) {
   const { isStreaming, activeList } = useChatStore()
   const columns = () => generateColumns(type, rowHeight, isStreaming, activeList.columns)
 
-  const defaultPinnedColumns = useMemo(() => {
-    const pinnedColumns = ['select', 'rowNumber']
-    if (activeList.columns.length > 0) {
-      const nameColumn = activeList.columns.find(column => column.column_id === 'c1')
-      if (nameColumn) {
-        pinnedColumns.push(nameColumn.key)
-      }
-    }
-    return pinnedColumns
-  }, [activeList.columns])
 
   const initialColumnVisibility = useMemo(() => {
     const visibility: Record<string, boolean> = {
@@ -51,7 +41,7 @@ export default function ListPanel({ listData, title, type }: ListBuilderProps) {
     return visibility
   }, [activeList.columns])
 
-  // console.log({ initialColumnVisibility })
+  // console.log(columns())
 
   return (
     <div className="flex-1 overflow-auto pt-3 pb-0 pl-0 pr-0">
@@ -59,8 +49,7 @@ export default function ListPanel({ listData, title, type }: ListBuilderProps) {
         data={listData}
         columns={columns()}
         isLoading={(isStreaming && listData.length === 0) || (activeList?.isLoading ?? false)}
-        // titleName={title}
-        defaultPinnedColumns={defaultPinnedColumns}
+        defaultPinnedColumns={['select', 'rowNumber','c1']}
         initialColumnVisibility={initialColumnVisibility}
         rowHeight={rowHeight}
         setRowHeight={setRowHeight}

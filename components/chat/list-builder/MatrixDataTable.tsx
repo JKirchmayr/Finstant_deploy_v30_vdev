@@ -123,6 +123,7 @@ const MatrixDataTable = <T extends any>({
     },
   })
 
+
   useEffect(() => {
     table.setColumnPinning({
       left: isMobile ? [] : defaultPinnedColumns,
@@ -468,16 +469,11 @@ const MatrixDataTable = <T extends any>({
                       }).map((_, i) => (
                         <TableRow key={`filler-${i}`} className="border-b border-gray-300">
                           {[...Array(columns.length)].map((_, j) => (
-                            <TableCell key={j} className="py-4 border-r border-gray-300 align-top">
-                              <Skeleton
-                                className="w-full h-4 bg-accent"
-                                style={{
-                                  height: j < 2 ? '20px' : getRowHeightValue(rowHeight) + 'px',
-                                  WebkitBoxOrient: 'vertical',
-                                  display: '-webkit-box',
-                                  overflow: 'hidden',
-                                }}
-                              />
+                             <TableCell
+                             key={j}
+                             className="py-4 min-h-[73px] border-r border-gray-300"
+                           >
+                             <Skeleton className="w-full h-4 bg-gray-100" />
                             </TableCell>
                           ))}
                         </TableRow>
