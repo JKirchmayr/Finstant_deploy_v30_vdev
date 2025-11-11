@@ -46,6 +46,7 @@ interface DynamicCellProps {
   rowHeight: RowHeightValue
   className?: string
   isStreaming: boolean
+  isReading: boolean
   [key: string]: any
 }
 
@@ -60,13 +61,25 @@ export function DynamicCell({
   rowHeight,
   className,
   isStreaming,
+  isReading,
   ...rest
 }: DynamicCellProps) {
   const { openEntityPopup } = useTableMatrix()
   const lineCount = getLineCount(rowHeight)
 
-  if (!cell || cell.value === null || cell.value === undefined || cell.value === '') {
-    return <span className={cn('text-muted-foreground', className)}>-</span>
+
+  const isEmpty = !cell || cell.value === null || cell.value === undefined || cell.value === ''
+
+  if (isEmpty && isReading) {
+    return <PulseLoading />
+  }
+
+  if (!isReading && isEmpty) {
+    return <span className={cn('text-muted-foreground', className)}>n/a</span>
+  }
+
+  if ( isEmpty) {
+    return <span className={cn('text-muted-foreground', className)}>n/a</span>
   }
 
   const cellType = (cell.type || '').toLowerCase()
@@ -247,5 +260,14 @@ export function DynamicCell({
     >
       {value}
     </span>
+  )
+}
+
+const PulseLoading = () => {
+  return (
+    <p className="flex gap-1 items-center animate-pulse">
+      <span className="animate-ping size-1 bg-green-600 rounded-full mx-1" />
+      Reading
+    </p>
   )
 }

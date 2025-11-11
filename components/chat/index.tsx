@@ -43,9 +43,10 @@ const Chat = ({
     setActiveList,
     activeList,
     messages,
+    sessionId,
+    setSessionId,
   } = useChatStore()
 
-  const [sessionId, setSessionId] = useState<string | null>(id || null)
   const [streamingMessage, setStreamingMessage] = useState<string>('')
   const [streamId, setStreamId] = useState<string>('')
   const [websetId, setWebsetId] = useState<string>('')
@@ -254,7 +255,6 @@ const Chat = ({
             // Open panel in loading state without columns; will update when list_schema arrives
             openListPanel(uuid, listCardTitle, [], itemCount, entityType, [], true)
             setListProfileData([])
-            setIsReading(true)
             setIsSearching('searching')
             append({
               id: uuid,
@@ -289,6 +289,7 @@ const Chat = ({
               )
             }
             if (schemaColumns.length > 0) {
+            setIsReading(true)
               setNewColumns(schemaColumns)
             }
           }
@@ -320,76 +321,7 @@ const Chat = ({
               streamListData(Array.from(listMap.values()))
             }
           }
-          // if (eventType === 'list_row_cells' || eventType === 'list_row_evaluation') {
-          //   const rowPayload = data || {}
-
-          //   console.log({ rowPayload })
-
-          //   const websetItemId = rowPayload?.webset_item_id
-
-          //   if (websetItemId) {
-          //     const mapKey = websetItemId.toLowerCase()
-          //     const currentEntity = listMap.get(mapKey) || {}
-          //     listMap.set(mapKey, {
-          //       ...currentEntity,
-          //       ...rowPayload,
-          //     })
-
-          //     streamListData(Array.from(listMap.values()))
-          //   }
-          //   // const rowId = rowPayload?.row_id || websetItemId
-          //   // const rowPosition = rowPayload?.row_position
-          //   // const cells = rowPayload?.cells || {}
-
-          //   // if (!rowId || !cells) continue
-
-          //   // const flatRow: Record<string, any> = {
-          //   //   ITEM_ID: rowId,
-          //   //   ROW_POSITION: rowPosition,
-          //   //   WEBSET_ITEM_ID: websetItemId,
-          //   // }
-
-          //   // for (const cellKey of Object.keys(cells)) {
-          //   //   const cell = cells[cellKey]
-          //   //   if (!cell || typeof cell !== 'object') continue
-          //   //   const k = cell.key || cellKey
-          //   //   if (k) {
-          //   //     flatRow[k] = cell.value
-          //   //     if (k === 'NAME' && cell.logo) {
-          //   //       flatRow.LOGO = cell.logo
-          //   //     }
-          //   //   }
-          //   // }
-
-          //   // const mapKey = String(rowId).toLowerCase()
-          //   // const currentEntity = listMap.get(mapKey) || {}
-          //   // listMap.set(mapKey, { ...currentEntity, ...flatRow })
-          //   // streamListData(Array.from(listMap.values()))
-          // }
-
-          // if (
-          //   eventType === 'ENTITY_PROPERTIES' ||
-          //   eventType === 'ENTITY_EVALUATIONS' ||
-          //   eventType === 'ENTITY_ENRICHMENTS'
-          // ) {
-          //   const rawData = data || {}
-          //   const itemId = rawData.ITEM_ID
-
-          //   if (rawData?.WEBSET_ID && !websetId) {
-          //     setWebsetId(rawData?.WEBSET_ID)
-          //   }
-
-          //   if (itemId) {
-          //     const mapKey = itemId.toLowerCase()
-          //     const currentEntity = listMap.get(mapKey) || {}
-          //     listMap.set(mapKey, {
-          //       ...currentEntity,
-          //       ...rawData,
-          //     })
-
-          //     streamListData(Array.from(listMap.values()))
-          //   }
-          // }
+          
         }
         if (finalEventReceived) {
           break // This will exit the 'while' loop
@@ -436,7 +368,7 @@ const Chat = ({
       if (!id && sessionId && isCopilot) {
         window.history.replaceState({}, '', `/sessions/${sessionId}`)
       }
-      queryClient.invalidateQueries({ queryKey: ['sessions'] })
+            queryClient.invalidateQueries({ queryKey: ['sessions'] })
       setIsStreaming(false)
       setIsSearching('idle')
       setStreamingMessage('')
@@ -447,14 +379,7 @@ const Chat = ({
         scrollTimeoutRef.current = null
       }
     }
-    const messageToUpdate = messages.find(m => m.id === streamId)
-    console.log({ messageToUpdate, streamId })
-    if (messageToUpdate) {
-      messageToUpdate.data.profile.columns = newColumns
-      setMessages(messages.map(m => (m.id === streamId ? messageToUpdate : m)))
-    }
   }
-  // console.log({ messages })
 
   useEffect(() => {
     return () => {
@@ -463,15 +388,6 @@ const Chat = ({
       }
     }
   }, [])
-
-  // useEffect(() => {
-  //   if (newColumns.length > 0 && !isStreaming && streamId && messages.length > 0) {
-  //     const messageToUpdate = messages.find(m => m.id === streamId)
-  //     if (messageToUpdate) {
-  //       messageToUpdate.data.profile.columns = newColumns
-  //     }
-  //   }
-  // }, [newColumns, isStreaming, streamId, messages])
 
   if (!!id && initialMessages?.length === 0) {
     return (

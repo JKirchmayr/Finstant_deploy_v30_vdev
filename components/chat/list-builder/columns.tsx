@@ -12,16 +12,6 @@ import { SchemaColumnType } from '../chat.types'
 import { RowHeightValue } from '@/types/data-grid'
 import { useTableMatrix } from '../TableMatrixContext'
 
-const PulseLoading = () => {
-  return (
-    <p className="flex gap-1 items-center animate-pulse">
-      <span className="animate-ping size-1 bg-green-600 rounded-full mx-1" />
-      Reading
-    </p>
-  )
-}
-
-// removed static header; using DynamicHeader
 
 const toTitle = (key: string) => {
   if (!key) return ''
@@ -76,8 +66,8 @@ export const generateColumns = (
   ]
 
   const { setIsAddColumnSheetOpen } = useTableMatrix()
+  const { isReading } = useChatStore()
   const schemaColumns = Array.isArray(schemaColumnsInput) ? (schemaColumnsInput as any[]) : []
-
   // icon mapping now handled inside DynamicHeader
 
   const sorted = [...schemaColumns].sort(
@@ -121,6 +111,7 @@ export const generateColumns = (
             cell={cellData}
             rowHeight={rowHeight}
             isStreaming={isStreaming}
+            isReading={isReading}
             {...row.original}
           />
         )

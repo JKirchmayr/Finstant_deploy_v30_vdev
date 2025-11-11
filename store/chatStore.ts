@@ -70,6 +70,8 @@ type ChatStore = {
   setIsReading: (isReading: boolean) => void
   activeTab: TabType
   setActiveTab: (activeTab: TabType) => void
+  sessionId: string | null
+  setSessionId: (sessionId: string | null) => void
 }
 
 export const useChatStore = create<ChatStore>()((set, get) => ({
@@ -90,6 +92,8 @@ export const useChatStore = create<ChatStore>()((set, get) => ({
   isCopilotOpen: true,
   isReading: false,
   activeTab: 'Companies',
+  sessionId: null,
+  setSessionId: sessionId => set({ sessionId }),
   setActiveTab: activeTab => set({ activeTab }),
   setMessages: messages => set({ messages }),
   setActiveListItemCount: count => set({ activeListItemCount: count }),
@@ -145,14 +149,14 @@ export const useChatStore = create<ChatStore>()((set, get) => ({
     return get().messages.filter(message => message.role === 'inline_card')
   },
   activeListMessageId: null,
-  openListPanel: (id, title, data, itemCount, type, columns, isLoading = false) =>
+  openListPanel: (id, title, data, itemCount, type, columns, isLoading) =>{
     set({
       activeListMessageId: id,
-      activeList: { title, type, columns, isLoading: isLoading || false },
+      activeList: { title, type, columns, isLoading  },
       activeListData: data,
       activeListItemCount: itemCount,
       isCompanyPopupOpen: false,
-    }),
+    })},
   streamListData: data => set({ activeListData: data }),
   closeListPanel: () =>
     set({

@@ -97,6 +97,8 @@ export function SourceInfoPopover({
 
   return (
     <CellPopover trigger={trigger} triggerClassName={triggerClassName} contentClassName="max-w-sm">
+              <p className="font-semibold text-xs mb-1 p-1.5 rounded-sm bg-background">Sources:</p>
+<div className='space-y-2'>
       {sources.map((source, index: number) => (
         <div className="space-y-2 p-2 rounded-sm bg-background" key={index}>
           {source.url && (
@@ -111,14 +113,14 @@ export function SourceInfoPopover({
               </Link>
             </p>
           )}
-          {source.reasoning && (
+          {source.snippet && (
             <div className="">
-              <p className="font-semibold text-xs mb-1">Reasoning:</p>
-              <p className="text-xs">{source.reasoning}</p>
+              <p className="text-xs">{source.snippet}</p>
             </div>
           )}
         </div>
       ))}
+      </div>
     </CellPopover>
   )
 }

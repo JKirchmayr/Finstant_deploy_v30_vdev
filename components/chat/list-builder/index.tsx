@@ -8,9 +8,7 @@ import { PanelLeftCloseIcon, PanelLeftOpenIcon, Table2Icon } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { useChatStore } from '@/store/chatStore'
-import MatrixDataTable from './MatrixDataTable'
 import { AddColumnSheet } from './AddColumnSheet'
-import { EntityPopup } from './EntityDetails'
 
 export default function ListBuilder() {
   const { isCopilotOpen, setIsCopilotOpen, activeListData, activeList } = useChatStore()
@@ -18,7 +16,6 @@ export default function ListBuilder() {
     setIsCopilotOpen(!isCopilotOpen)
   }
 
-  // console.log({ activeList, activeListData })
   return (
     <motion.div
       className="absolute right-0 top-0 z-30 flex h-full w-full flex-col border-l bg-background md:relative "
