@@ -2,10 +2,11 @@
 
 import React from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { cn } from '@/lib/utils'
+import { cn, getFavicon } from '@/lib/utils'
 import Link from 'next/link'
 import { ExternalLink, Globe } from 'lucide-react'
 import Image from 'next/image'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface CellPopoverProps {
   trigger: React.ReactNode
@@ -49,7 +50,7 @@ export function CellPopover({
         align={align}
         style={matchWidth && popoverWidth > 0 ? { width: `${popoverWidth}px` } : undefined}
         className={cn(
-          'min-w-sm break-words max-h-56 overflow-y-auto thin-scrollbar border border-border shadow-[0_10px_30px_-5px_rgba(0,0,0,0.11)] text-xs rounded-sm bg-accent p-1 whitespace-pre-wrap',
+          'min-w-sm break-words max-h-56 overflow-y-auto thin-scrollbar border border-border shadow-[0_10px_30px_-5px_rgba(0,0,0,0.11)] text-xs rounded-sm bg-accent p-0.5 whitespace-pre-wrap',
           contentClassName
         )}
         {...contentProps}
@@ -62,6 +63,7 @@ export function CellPopover({
 
 interface SourceInfoPopoverProps {
   trigger: React.ReactNode
+  reasoning?: string
   sources: Array<{
     reasoning?: string
     snippet?: string
@@ -73,6 +75,7 @@ interface SourceInfoPopoverProps {
 
 export function SourceInfoPopover({
   trigger,
+  reasoning,
   sources,
   triggerClassName,
   ensureProtocol,
@@ -97,29 +100,44 @@ export function SourceInfoPopover({
 
   return (
     <CellPopover trigger={trigger} triggerClassName={triggerClassName} contentClassName="max-w-sm">
-              <p className="font-semibold text-xs mb-1 p-1.5 rounded-sm bg-background">Sources:</p>
-<div className='space-y-2'>
-      {sources.map((source, index: number) => (
-        <div className="space-y-2 p-2 rounded-sm bg-background" key={index}>
-          {source.url && (
-            <p className="p-1.5 rounded-sm bg-accent">
-              <Link
-                href={ensureProtocolFn(source.url) || '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1 break-all "
-              >
-                <Globe className="size-3 mt-0.5" /> {source.url}
-              </Link>
-            </p>
-          )}
-          {source.snippet && (
-            <div className="">
-              <p className="text-xs">{source.snippet}</p>
-            </div>
-          )}
+      <div className="text-xs mb-1 p-1.5 rounded-sm bg-background space-y-1">
+        <p className="font-semibold ">Reasoning:</p>
+        <p className="text-xs">{reasoning}</p>
+      </div>
+      <div className="flex gap-2 p-1.5 py-2 rounded-sm bg-background items-center">
+        <p className="font-semibold ">References:</p>
+        <div className="flex gap-1 flex-wrap">
+          {sources.map((source, index: number) => {
+            const favicon = getFavicon(source.url || '')
+            return (
+              <div key={index}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link href={source.url || ''} target="_blank" rel="noopener noreferrer">
+                      {favicon ? (
+                        <Image
+                          src={favicon}
+                          alt="icon"
+                          width={18}
+                          height={18}
+                          className="border border-border rounded-sm"
+                        />
+                      ) : (
+                        <Globe className="size-4 text-blue-600 mt-0.5 " />
+                      )}
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className="max-w-xs max-h-40 overflow-y-auto thin-scrollbar bg-background text-foreground border border-border"
+                    side="bottom"
+                  >
+                    <p className="text-xs whitespace-pre-wrap">{source.snippet}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            )
+          })}
         </div>
-      ))}
       </div>
     </CellPopover>
   )

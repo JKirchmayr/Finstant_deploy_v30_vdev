@@ -39,6 +39,7 @@ interface CellData {
     url?: string
     reasoning?: string
   }>
+  reasoning?: string
 }
 
 interface DynamicCellProps {
@@ -67,7 +68,6 @@ export function DynamicCell({
   const { openEntityPopup } = useTableMatrix()
   const lineCount = getLineCount(rowHeight)
 
-
   const isEmpty = !cell || cell.value === null || cell.value === undefined || cell.value === ''
 
   if (isEmpty && isReading) {
@@ -78,7 +78,7 @@ export function DynamicCell({
     return <span className={cn('text-muted-foreground', className)}>n/a</span>
   }
 
-  if ( isEmpty) {
+  if (isEmpty) {
     return <span className={cn('text-muted-foreground', className)}>n/a</span>
   }
 
@@ -226,6 +226,7 @@ export function DynamicCell({
           </div>
         }
         sources={cell.sources}
+        reasoning={cell.reasoning}
         ensureProtocol={ensureProtocol}
       />
     )

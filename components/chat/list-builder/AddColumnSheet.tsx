@@ -18,99 +18,208 @@ import { useChatStore } from '@/store/chatStore'
 import { useEffect, useMemo, useState } from 'react'
 import { SchemaColumnType } from '../chat.types'
 import { useTableMatrix } from '../TableMatrixContext'
+import { tryParseJSON } from '@/lib/utils'
+import { useAuthStore } from '@/store/authStore'
+import { toast } from 'sonner'
 
 const dataTypes = ['text', 'number', 'date', 'link']
 
 export function AddColumnSheet() {
-  const { activeList, setActiveList, activeListMessageId, messages, setMessages, activeListData } =
+  const { user } = useAuthStore()
+  const { activeList, activeListMessageId, messages, setMessages, activeListData, sessionId } =
     useChatStore()
   const { setIsAddColumnSheetOpen, isAddColumnSheetOpen } = useTableMatrix()
   const [selectedTab, setSelectedTab] = useState<'available-fields' | 'data-discovery'>(
     'available-fields'
   )
-  const [columns, setColumns] = useState<SchemaColumnType[]>([])
+  const [columns, setColumns] = useState<SchemaColumnType | null>(null)
   const [outputDataType, setOutputDataType] = useState<string>('text')
   const [prompt, setPrompt] = useState<string>('')
   // console.log({ activeListData })
+  const userId = user?.user_id ?? ''
+  const listId =
+    Array.isArray(activeListData) &&
+    activeListData.length > 0 &&
+    typeof activeListData[0] === 'object'
+      ? ((activeListData[0] as { list_id?: string }).list_id ?? null)
+      : null
+  const websetId =
+    Array.isArray(activeListData) &&
+    activeListData.length > 0 &&
+    typeof activeListData[0] === 'object'
+      ? ((activeListData[0] as { webset_id?: string }).webset_id ?? null)
+      : null
+
+  const listSessionId =
+    Array.isArray(activeListData) &&
+    activeListData.length > 0 &&
+    typeof activeListData[0] === 'object'
+      ? ((activeListData[0] as { session_id?: string }).session_id ?? null)
+      : null
+
   const availableColumns =
     activeList?.columns?.filter((column: SchemaColumnType) => column.default_visible === false) ||
     []
-  const handleSave = () => {
-    if (!availableColumns) {
-      setIsAddColumnSheetOpen(false)
-      return
-    }
-    // const existing = Array.isArray(activeList?.columns)
-    //   ? (activeList.columns as SchemaColumnType[])
-    //   : []
+  // const handleSave = () => {
+  //   if (!availableColumns) {
+  //     setIsAddColumnSheetOpen(false)
+  //     return
+  //   }
 
-    // let maxIdNum = existing
-    //   .map(col => parseInt(String(col.column_id).replace(/[^0-9]/g, ''), 10))
-    //   .filter(n => !Number.isNaN(n))
-    //   .reduce((a, b) => Math.max(a, b), 0)
+  //   const newCols = columns.map(column => ({ ...column, default_visible: true }))
 
-    // let maxPosition = existing
-    //   .map(col => Number(col.column_position) || 0)
-    //   .reduce((a, b) => Math.max(a, b), 0)
-
-    // const usedIds = new Set(existing.map(col => col.column_id))
-    // const usedPositions = new Set(existing.map(col => col.column_position))
-    // const existingKeys = new Set(existing.map(col => col.key))
-    // const newKeys = new Set<string>()
-
-    // const adjustedNewColumns: SchemaColumnType[] = []
-    // for (const col of columns) {
-    //   // Skip duplicates by key (already present or repeated in selection)
-    //   if (existingKeys.has(col.key) || newKeys.has(col.key)) continue
-
-    //   let updated: SchemaColumnType = { ...col }
-
-    //   // Resolve ID/position conflicts against existing/added
-    //   if (usedIds.has(updated.column_id) || usedPositions.has(updated.column_position)) {
-    //     maxIdNum += 1
-    //     maxPosition += 1
-    //     updated = {
-    //       ...updated,
-    //       column_id: `c${maxIdNum}`,
-    //       column_position: maxPosition,
-    //     }
-    //   }
-
-    //   usedIds.add(updated.column_id)
-    //   usedPositions.add(updated.column_position)
-    //   newKeys.add(updated.key)
-    //   adjustedNewColumns.push(updated)
-    // }
-
-    // const merged = [...existing, ...adjustedNewColumns]
-
-    // slected columns default_visible to true
-
-    const newCols = columns.map(column => ({ ...column, default_visible: true }))
-
-    const merged = activeList.columns.map(column =>
-      newCols.find(newCol => newCol.key === column.key)
-        ? { ...column, default_visible: true }
-        : column
-    )
-    // console.log({ merged })
-    setMessages(
-      messages.map(message =>
-        message.id === activeListMessageId
-          ? { ...message, data: { ...message.data, columns: merged } }
-          : message
-      )
-    )
-    setActiveList(activeList.title, activeList.type, merged, activeList.isLoading)
-    setColumns([])
-    setIsAddColumnSheetOpen(false)
-  }
+  //   const merged = activeList.columns.map(column =>
+  //     newCols.find(newCol => newCol.key === column.key)
+  //       ? { ...column, default_visible: true }
+  //       : column
+  //   )
+  //   // console.log({ merged })
+  //   setMessages(
+  //     messages.map(message =>
+  //       message.id === activeListMessageId
+  //         ? { ...message, data: { ...message.data, columns: merged } }
+  //         : message
+  //     )
+  //   )
+  //   setActiveList(activeList.title, activeList.type, merged, activeList.isLoading)
+  //   setColumns([])
+  //   setIsAddColumnSheetOpen(false)
+  // }
 
   //   console.log({ activeListMessageId })
+  console.log({ listId, websetId, userId, sessionId, listSessionId })
 
-  useEffect(() => {
-    setColumns([])
-  }, [isAddColumnSheetOpen])
+  const handleSend = async () => {
+    const listMap = new Map<string, any>()
+    if (!websetId || !listId) {
+      toast.error('Please select a list and webset to send the request.')
+      return
+    }
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/websets/${websetId}/contact-info-enrichment`,
+        {
+          method: 'POST',
+          headers: {
+            'user-id': userId ?? '',
+            'session-id': listSessionId ?? '',
+            'list-id': listId ?? '',
+          },
+        }
+      )
+      const data = await response.json()
+      if (response.ok) {
+        try {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_prompt: data.description,
+              user_id: userId,
+              session_id: listSessionId,
+            }),
+          })
+
+          if (!res.body) throw new Error('No response body')
+
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+
+            buffer += decoder.decode(value, { stream: true })
+            const lines = buffer.split('\n')
+
+            for (const line of lines) {
+              if (!line.trim()) continue
+              try {
+                const data = JSON.parse(line)
+                console.log({ data })
+              } catch {
+                continue
+              }
+            }
+          }
+        } catch (error) {
+          console.error('❌ Error during streaming:', error)
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error during streaming:', error)
+    }
+  }
+  const handleDiscoverData = async () => {
+    const listMap = new Map<string, any>()
+    if (!websetId || !listId) {
+      toast.error('Please select a list and webset to send the request.')
+      return
+    }
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/websets/${websetId}/enrichments`,
+        {
+          method: 'POST',
+          headers: {
+            'user-id': userId ?? '',
+            'list-id': listId ?? '',
+            'session-id': listSessionId ?? '',
+          },
+          body: JSON.stringify({
+            webset_id: websetId,
+            description: prompt,
+            format: outputDataType,
+          }),
+        }
+      )
+      const data = await response.json()
+      if (response.ok) {
+        try {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_prompt: data.description,
+              user_id: userId,
+              session_id: listSessionId,
+            }),
+          })
+
+          if (!res.body) throw new Error('No response body')
+
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+
+            buffer += decoder.decode(value, { stream: true })
+            const lines = buffer.split('\n')
+
+            for (const line of lines) {
+              if (!line.trim()) continue
+              try {
+                const data = JSON.parse(line)
+                console.log({ data })
+              } catch {
+                continue
+              }
+            }
+          }
+        } catch (error) {
+          console.error('❌ Error during streaming:', error)
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error during streaming:', error)
+    }
+  }
+
+  // useEffect(() => {
+  //   setColumns(null)
+  // }, [isAddColumnSheetOpen])
 
   return (
     <Sheet open={isAddColumnSheetOpen} onOpenChange={setIsAddColumnSheetOpen}>
@@ -147,7 +256,7 @@ export function AddColumnSheet() {
             <>
               <Label className="text-[13px]">Add Columns:</Label>
               <ToggleGroup
-                type="multiple"
+                type="single"
                 className="grid grid-cols-2 gap-2"
                 size="sm"
                 variant="default"
@@ -157,7 +266,7 @@ export function AddColumnSheet() {
                     value={column.column_id}
                     key={column.column_id}
                     className="cursor-pointer rounded-sm border  "
-                    onClick={() => setColumns([...columns, column])}
+                    onClick={() => setColumns(column)}
                   >
                     {column.column_name}
                   </ToggleGroupItem>
@@ -211,7 +320,13 @@ export function AddColumnSheet() {
           <Button
             type="button"
             className="bg-accent text-primary hover:text-background"
-            onClick={handleSave}
+            onClick={() => {
+              if (selectedTab === 'available-fields') {
+                handleSend()
+              } else {
+                handleDiscoverData()
+              }
+            }}
           >
             Save changes
           </Button>
