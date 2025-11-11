@@ -123,7 +123,6 @@ const MatrixDataTable = <T extends any>({
     },
   })
 
-
   useEffect(() => {
     table.setColumnPinning({
       left: isMobile ? [] : defaultPinnedColumns,
@@ -443,15 +442,15 @@ const MatrixDataTable = <T extends any>({
                             return (
                               <TableCell
                                 key={cell.id}
-                                className="py-2.5 hover:bg-accent align-top [&[data-pinned][data-last-col]]:border-border data-pinned:bg-background/90 truncate data-pinned:backdrop-blur-xs [&[data-pinned=left][data-last-col=left]]:border-r [&[data-pinned=right][data-last-col=right]]:border-l border-r border-gray-300"
+                                className="py-2.5 hover:bg-accent align-middle [&[data-pinned][data-last-col]]:border-border data-pinned:bg-background/90 truncate data-pinned:backdrop-blur-xs [&[data-pinned=left][data-last-col=left]]:border-r [&[data-pinned=right][data-last-col=right]]:border-l border-r border-gray-300"
                                 style={{ ...getPinningStyles(column) }}
                                 data-pinned={isPinned || undefined}
                                 data-last-col={
                                   isLastLeftPinned
                                     ? 'left'
                                     : isFirstRightPinned
-                                    ? 'right'
-                                    : undefined
+                                      ? 'right'
+                                      : undefined
                                 }
                               >
                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -469,11 +468,11 @@ const MatrixDataTable = <T extends any>({
                       }).map((_, i) => (
                         <TableRow key={`filler-${i}`} className="border-b border-gray-300">
                           {[...Array(columns.length)].map((_, j) => (
-                             <TableCell
-                             key={j}
-                             className="py-4 min-h-[73px] border-r border-gray-300"
-                           >
-                             <Skeleton className="w-full h-4 bg-gray-100" />
+                            <TableCell
+                              key={j}
+                              className="py-4 min-h-[73px] border-r border-gray-300"
+                            >
+                              <Skeleton className="w-full h-4 bg-gray-100" />
                             </TableCell>
                           ))}
                         </TableRow>
