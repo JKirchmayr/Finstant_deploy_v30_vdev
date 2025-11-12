@@ -105,12 +105,13 @@ const Chat = ({
     // endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [])
 
-  const handleSend = async (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent, overrideInput?: string) => {
     let processingBuffer = ''
     e.preventDefault()
-    if (!input.trim() || !userId.trim() || isStreaming) return
+    const effectiveInput = ((overrideInput ?? input) || '').trim()
+    if (!effectiveInput || !userId.trim() || isStreaming) return
 
-    const promptToSend = input.trim()
+    const promptToSend = effectiveInput
 
     setStreamingMessage('')
 
@@ -126,6 +127,7 @@ const Chat = ({
     const listMap = new Map<string, any>()
 
     append({ role: 'user', content: promptToSend })
+    // clear global input state after submission
     setInput('')
     scrollToBottom()
     setIsStreaming(true)
@@ -289,7 +291,7 @@ const Chat = ({
               )
             }
             if (schemaColumns.length > 0) {
-            setIsReading(true)
+              setIsReading(true)
               setNewColumns(schemaColumns)
             }
           }
@@ -321,7 +323,6 @@ const Chat = ({
               streamListData(Array.from(listMap.values()))
             }
           }
-          
         }
         if (finalEventReceived) {
           break // This will exit the 'while' loop
@@ -368,7 +369,7 @@ const Chat = ({
       if (!id && sessionId && isCopilot) {
         window.history.replaceState({}, '', `/sessions/${sessionId}`)
       }
-            queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['sessions'] })
       setIsStreaming(false)
       setIsSearching('idle')
       setStreamingMessage('')
