@@ -218,9 +218,8 @@ const MatrixDataTable = <T extends any>({
       toast.warning('No data selected, Please select data to Delete')
       return
     }
-    console.log({ selectedRows })
+    //console.log({ selectedRows })
     const selectedRowsIds = selectedRows.map(row => (row as any).ITEM_ID)
-    console.log({ selectedRowsIds })
     deleteRows(selectedRowsIds)
     deleteRowItems(
       {

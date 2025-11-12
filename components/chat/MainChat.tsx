@@ -11,7 +11,7 @@ import { TableMatrixProvider } from './TableMatrixContext'
 import { EntityPopup } from './list-builder/EntityDetails'
 
 interface MainChatProps {
-  handleSend: (e: React.FormEvent) => Promise<void>
+  handleSend: (e: React.FormEvent, overrideInput?: string) => Promise<void>
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   handleStopStreaming: () => void
   endRef: React.RefObject<HTMLDivElement>
@@ -58,9 +58,6 @@ export default function MainChat({
                 <PromptField
                   handleSend={handleSend}
                   input={input}
-                  handleInputChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setInput(e.target.value)
-                  }
                   isLoading={isStreaming}
                   messages={messages}
                   onStop={handleStopStreaming}

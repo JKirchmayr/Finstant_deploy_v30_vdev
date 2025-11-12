@@ -3,77 +3,89 @@ import { ArrowUp, AtSign, ChevronDown, Loader2, Paperclip } from 'lucide-react'
 import React from 'react'
 import { useRef, useState, useEffect } from 'react'
 import { useChatStore } from '@/store/chatStore'
-import {AnimatePresence, motion} from 'framer-motion'
-
+import { AnimatePresence, motion } from 'framer-motion'
 
 export const PromptField = ({
   handleSend,
   input,
-  handleInputChange,
   isLoading,
   messages,
   onStop,
 }: {
   handleSend: any
   input: string
-  handleInputChange: any
   isLoading: any
   onStop: () => void
   messages: any
 }) => {
-  const { setInput,  } = useChatStore()
+  const { setInput } = useChatStore()
   const [isTextareaFocused, setIsTextareaFocused] = useState(false)
- 
+  // keep a local input while typing to avoid global store churn
+  const [localInput, setLocalInput] = useState<string>(input || '')
+  const formRef = useRef<HTMLFormElement | null>(null)
+
+  // if the external `input` prop changes (programmatic), keep local in sync
+  useEffect(() => {
+    if (input !== undefined && input !== localInput) setLocalInput(input)
+  }, [input])
+
   const suggestionExamples = [
     'List investors investing in German SaaS companies',
     'Find IT services companies in Germany with <50 employees',
     'List M&A transactions in the German SaaS Industry',
   ]
 
-  const internalHandleSend = (e: React.FormEvent) => {
+  const internalHandleSend = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!input.trim()) return
-    handleSend(e)
+    if (!localInput.trim()) return
+    setInput(localInput)
+    setLocalInput('')
+    await handleSend(e, localInput)
   }
   return (
     <div className="relative">
-<AnimatePresence>
-     { isTextareaFocused && messages.length <= 0 && <motion.div
-        className={cn(
-          'absolute origin-bottom inset-x-0 -top-29 z-10 transition-all duration-300 ease-out',
+      <AnimatePresence>
+        {isTextareaFocused && messages.length <= 0 && (
+          <motion.div
+            className={cn(
+              'absolute origin-bottom inset-x-0 -top-29 z-10 transition-all duration-300 ease-out'
+            )}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.3 }}
+            key="suggestions"
+          >
+            <div className="rounded-lg border border-border bg-background p-3">
+              <p className="text-xs font-medium text-muted-foreground mb-1">Examples:</p>
+              <ul className="space-y-1 text-xs text-foreground/80">
+                {suggestionExamples.map(example => (
+                  <li
+                    key={example}
+                    className="border-b border-border/60 pb-1 last:border-none last:pb-0 cursor-pointer hover:bg-accent/50"
+                    onClick={() => {
+                      // set both local and store so UI and global state are consistent
+                      setLocalInput(example)
+                      setInput(example)
+                    }}
+                  >
+                    {example}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
         )}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 10 }}
-        transition={{ duration: 0.3 }}
-        key="suggestions"
-      >
-        <div className="rounded-lg border border-border bg-background p-3">
-          <p className="text-xs font-medium text-muted-foreground mb-1">Examples:</p>
-          <ul className="space-y-1 text-xs text-foreground/80">
-            {suggestionExamples.map(example => (
-              <li
-                key={example}
-                className="border-b border-border/60 pb-1 last:border-none last:pb-0 cursor-pointer hover:bg-accent/50"
-                onClick={() => {
-                  setInput(example)
-                }}
-              >
-                {example}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </motion.div>}
       </AnimatePresence>
       <form
+        ref={formRef}
         onSubmit={internalHandleSend}
         className="focus-within:border-gray-300 bg-background border-gray-300 relative rounded-xl border transition-shadow z-20"
       >
         <div className="@container/textarea bg-background relative z-10 grid min-h-[100px] rounded-xl overflow-hidden">
           <textarea
-            value={input}
-            onChange={handleInputChange}
+            value={localInput}
+            onChange={e => setLocalInput(e.target.value)}
             autoFocus
             rows={4}
             onFocus={() => setIsTextareaFocused(true)}
@@ -85,7 +97,7 @@ export const PromptField = ({
             onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
-                internalHandleSend(e)
+                formRef.current?.requestSubmit()
               }
             }}
             placeholder="Enter your prompt here..."
@@ -102,8 +114,8 @@ export const PromptField = ({
               <button
                 className="inline-flex shrink-0 cursor-pointer select-none items-center text-xs font-normal justify-center gap-1.5 whitespace-nowrap text-nowrap border-none outline-none transition-all  [&>svg]:pointer-events-none [&>svg]:size-4 [&_svg]:shrink-0  text-background bg-foreground hover:bg-gray-700 px-3 py-1 rounded"
                 type={isLoading ? 'button' : 'submit'}
-                disabled={!input.trim().length && !isLoading}
-                onClick={isLoading ? onStop : internalHandleSend}
+                disabled={!localInput.trim().length && !isLoading}
+                onClick={isLoading ? onStop : undefined}
               >
                 {isLoading ? (
                   <span className="flex items-center gap-1">
