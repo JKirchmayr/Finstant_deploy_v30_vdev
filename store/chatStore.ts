@@ -149,14 +149,15 @@ export const useChatStore = create<ChatStore>()((set, get) => ({
     return get().messages.filter(message => message.role === 'inline_card')
   },
   activeListMessageId: null,
-  openListPanel: (id, title, data, itemCount, type, columns, isLoading) =>{
+  openListPanel: (id, title, data, itemCount, type, columns, isLoading) => {
     set({
       activeListMessageId: id,
-      activeList: { title, type, columns, isLoading  },
+      activeList: { title, type, columns, isLoading },
       activeListData: data,
       activeListItemCount: itemCount,
       isCompanyPopupOpen: false,
-    })},
+    })
+  },
   streamListData: data => set({ activeListData: data }),
   closeListPanel: () =>
     set({
@@ -170,7 +171,7 @@ export const useChatStore = create<ChatStore>()((set, get) => ({
     set(state => {
       const idsToDelete = new Set(rowsIdsToDelete)
       const updatedActiveList = state.activeListData.filter(
-        (row: any) => !idsToDelete.has(row?.item_id || row?.ITEM_ID)
+        (row: any) => !idsToDelete.has(row?.item_id || row?.webset_item_id)
       )
       const updatedMessages = state.messages.map(message => {
         if (message.id === state.activeListMessageId) {

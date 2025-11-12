@@ -76,11 +76,11 @@ export const useDeleteSessionListItems = () => {
       userId: string
     }) => deleteSessionListItems(sessionId, webset_id, item_ids, userId),
 
-    // onSuccess: (_data, variables) => {
-    //   queryClient.invalidateQueries({
-    //     queryKey: ['sessionItems', variables.webset_id],
-    //   })
-    // },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['sessionListDetails', variables.webset_id],
+      })
+    },
   })
 }
 

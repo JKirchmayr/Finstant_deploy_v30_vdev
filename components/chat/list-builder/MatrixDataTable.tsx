@@ -219,14 +219,14 @@ const MatrixDataTable = <T extends any>({
       return
     }
     console.log({ selectedRows })
-    const selectedRowsIds = selectedRows.map(row => (row as any).ITEM_ID)
+    const selectedRowsIds = selectedRows.map(row => (row as any).webset_item_id)
     console.log({ selectedRowsIds })
     deleteRows(selectedRowsIds)
     deleteRowItems(
       {
         sessionId: (selectedRows[0] as any)?.SESSION_ID || (selectedRows[0] as any)?.session_id,
         webset_id: (selectedRows[0] as any)?.WEBSET_ID || (selectedRows[0] as any)?.webset_id,
-        item_ids: selectedRows.map(row => (row as any).ITEM_ID || (row as any).item_id),
+        item_ids: selectedRows.map(row => (row as any).ITEM_ID || (row as any).webset_item_id),
         userId: user?.user_id || '',
       },
       {
