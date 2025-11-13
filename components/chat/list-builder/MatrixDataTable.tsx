@@ -413,11 +413,33 @@ const MatrixDataTable = <T extends any>({
             {isLoading ? (
               [...Array(activeListItemCount || 5)].map((_, i) => (
                 <TableRow key={i} className="border-b border-gray-300">
-                  {[...Array(columns.length)].map((_, j) => (
-                    <TableCell key={j} className="py-4 min-h-[73px] border-r border-gray-300">
-                      <Skeleton className="w-full h-4 bg-gray-100" />
-                    </TableCell>
-                  ))}
+                  {table.getVisibleLeafColumns().map(column => {
+                    const isPinned = column.getIsPinned()
+                    const isLastLeftPinned = isPinned === 'left' && column.getIsLastColumn('left')
+                    const isFirstRightPinned =
+                      isPinned === 'right' && column.getIsFirstColumn('right')
+
+                    return (
+                      <TableCell
+                        key={column.id}
+                        className={cn(
+                          // Base skeleton styles
+                          'py-4 min-h-[73px] border-r border-gray-300',
+                          // Pinning styles (copied from your data cell's classes)
+                          'align-middle [&[data-pinned][data-last-col]]:border-border data-pinned:bg-background/90 truncate data-pinned:backdrop-blur-xs [&[data-pinned=left][data-last-col=left]]:border-r [&[data-pinned=right][data-last-col=right]]:border-l'
+                        )}
+                        // Apply pinning styles from your helper
+                        style={{ ...getPinningStyles(column) }}
+                        // Apply pinning data attributes
+                        data-pinned={isPinned || undefined}
+                        data-last-col={
+                          isLastLeftPinned ? 'left' : isFirstRightPinned ? 'right' : undefined
+                        }
+                      >
+                        <Skeleton className="w-full h-4 bg-gray-100" />
+                      </TableCell>
+                    )
+                  })}
                 </TableRow>
               ))
             ) : (
@@ -467,14 +489,38 @@ const MatrixDataTable = <T extends any>({
                         length: Math.max(0, (activeListItemCount || 0) - data.length),
                       }).map((_, i) => (
                         <TableRow key={`filler-${i}`} className="border-b border-gray-300">
-                          {[...Array(columns.length)].map((_, j) => (
-                            <TableCell
-                              key={j}
-                              className="py-4 min-h-[73px] border-r border-gray-300"
-                            >
-                              <Skeleton className="w-full h-4 bg-gray-100" />
-                            </TableCell>
-                          ))}
+                          {table.getVisibleLeafColumns().map(column => {
+                            const isPinned = column.getIsPinned()
+                            const isLastLeftPinned =
+                              isPinned === 'left' && column.getIsLastColumn('left')
+                            const isFirstRightPinned =
+                              isPinned === 'right' && column.getIsFirstColumn('right')
+
+                            return (
+                              <TableCell
+                                key={column.id}
+                                className={cn(
+                                  // Base skeleton styles
+                                  'py-4 min-h-[73px] border-r border-gray-300',
+                                  // Pinning styles (copied from your data cell's classes)
+                                  'align-middle [&[data-pinned][data-last-col]]:border-border data-pinned:bg-background/90 truncate data-pinned:backdrop-blur-xs [&[data-pinned=left][data-last-col=left]]:border-r [&[data-pinned=right][data-last-col=right]]:border-l'
+                                )}
+                                // Apply pinning styles from your helper
+                                style={{ ...getPinningStyles(column) }}
+                                // Apply pinning data attributes
+                                data-pinned={isPinned || undefined}
+                                data-last-col={
+                                  isLastLeftPinned
+                                    ? 'left'
+                                    : isFirstRightPinned
+                                      ? 'right'
+                                      : undefined
+                                }
+                              >
+                                <Skeleton className="w-full h-4 bg-gray-100" />
+                              </TableCell>
+                            )
+                          })}
                         </TableRow>
                       ))}
                   </>
