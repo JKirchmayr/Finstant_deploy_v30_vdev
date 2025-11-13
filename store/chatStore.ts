@@ -91,7 +91,7 @@ export const useChatStore = create<ChatStore>()((set, get) => ({
   activeListItemCount: 0,
   isCopilotOpen: true,
   isReading: false,
-  activeTab: 'Companies',
+  activeTab: 'Create_table',
   sessionId: null,
   setSessionId: sessionId => set({ sessionId }),
   setActiveTab: activeTab => set({ activeTab }),

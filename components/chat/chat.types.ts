@@ -69,7 +69,7 @@ export interface Evaluation {
   REFERENCES: Reference[]
 }
 
-export type TabType = 'Investors' | 'Companies'
+export type TabType = 'Create_table' | 'Reasearch' | 'Edit_table'
 
 export type SchemaColumnType = {
   column_id: string

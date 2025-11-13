@@ -19,6 +19,7 @@ export const PromptField = ({
   messages: any
 }) => {
   const { setInput } = useChatStore()
+  const { activeTab, setActiveTab } = useChatStore()
   const [isTextareaFocused, setIsTextareaFocused] = useState(false)
   // keep a local input while typing to avoid global store churn
   const [localInput, setLocalInput] = useState<string>(input || '')
@@ -84,6 +85,37 @@ export const PromptField = ({
         className="focus-within:border-gray-300 bg-background border-gray-300 relative rounded-xl border transition-shadow z-20"
       >
         <div className="@container/textarea bg-background relative z-10 grid min-h-[100px] rounded-xl overflow-hidden">
+          <div className="px-3 pt-1">
+            <div className="grid grid-cols-3 p-1 w-full rounded-md gap-2 bg-accent/60">
+              <button
+                type="button"
+                className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
+                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Create_table',
+                })}
+                onClick={() => setActiveTab('Create_table')}
+              >
+                Create Table
+              </button>
+              <button
+                type="button"
+                className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
+                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Reasearch',
+                })}
+                onClick={() => setActiveTab('Reasearch')}
+              >
+                Investors
+              </button>
+              <button
+                type="button"
+                className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
+                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Edit_table',
+                })}
+                onClick={() => setActiveTab('Edit_table')}
+              >
+                Edit Table
+              </button>
+            </div>
+          </div>
           <textarea
             value={localInput}
             onChange={e => setLocalInput(e.target.value)}

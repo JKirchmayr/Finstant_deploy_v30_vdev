@@ -55,7 +55,7 @@ export const Messages = ({
             className={cn('flex justify-start')}
           >
             <div
-              className={cn('w-full text-sm leading-relaxed px-1 py-1 rounded-md', {
+              className={cn('w-full text-sm leading-relaxed rounded-md', {
                 'bg-secondary/40 border sticky top-0 z-30 font-normal px-1 py-1 rounded-md': isUser,
                 'text-gray-800 border-none rounded-md ': !isUser,
               })}
