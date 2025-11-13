@@ -123,15 +123,20 @@ export function AddColumnSheet() {
       toast.error('Please select a list and webset to send the request.')
       return
     }
+    if (!prompt.trim()) {
+      toast.error('Please enter a description for the data discovery request.')
+      return
+    }
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/enrichments/websets/${websetId}/contact-info`,
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/enrichments/websets/${websetId}/custom`,
         {
           method: 'POST',
           headers: {
             'user-id': userId ?? '',
             'list-id': listId ?? '',
             'session-id': listSessionId ?? '',
+            'Content-Type': 'application/json',
           },
           body: JSON.stringify({
             webset_id: websetId,
@@ -140,12 +145,20 @@ export function AddColumnSheet() {
           }),
         }
       )
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null)
+        const message =
+          errorData?.detail || errorData?.message || `Request failed with status ${response.status}`
+        toast.error(message)
+        return
+      }
       const data = await response.json()
-      console.log(data)
+      setIsAddColumnSheetOpen(false)
       if (data?.task_id) {
         handleTaskId(data.task_id)
         return
       }
+      toast.error('Unexpected response from server. Please try again.')
     } catch (error) {
       console.error('❌ Error during streaming:', error)
     }
