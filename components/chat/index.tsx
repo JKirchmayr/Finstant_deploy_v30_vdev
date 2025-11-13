@@ -152,7 +152,7 @@ const Chat = ({
           user_prompt: promptToSend,
           user_id: userId,
           session_id: sessionId,
-          toggle_input: activeTab,
+          toggle: activeTab,
         }),
         signal: controllerRef.current.signal,
       })
