@@ -117,17 +117,20 @@ export function DynamicCell({
     return (
       <CardPopover
         trigger={
-          <span
-            className="whitespace-pre-line align-top flex-1"
-            style={{
-              WebkitLineClamp: lineCount,
-              WebkitBoxOrient: 'vertical',
-              display: '-webkit-box',
-              overflow: 'hidden',
-            }}
-          >
-            {displayText}
-          </span>
+          <div className={cn('flex items-start gap-2 group h-full', className)}>
+            <span
+              className="whitespace-pre-line align-top flex-1"
+              style={{
+                WebkitLineClamp: lineCount,
+                WebkitBoxOrient: 'vertical',
+                display: '-webkit-box',
+                overflow: 'hidden',
+              }}
+            >
+              {value}
+            </span>
+            <Info className="size-3 shrink-0 mt-1 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </div>
         }
         cards={cardsFromCell}
         reasoning={cell.reasoning}

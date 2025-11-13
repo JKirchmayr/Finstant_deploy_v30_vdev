@@ -86,31 +86,31 @@ export const PromptField = ({
       >
         <div className="@container/textarea bg-background relative z-10 grid min-h-[100px] rounded-xl overflow-hidden">
           <div className="px-3 pt-1">
-            <div className="grid grid-cols-3 p-1 w-full rounded-md gap-2 bg-accent/60">
+            <div className="grid grid-cols-3 text-xs p-1 w-full rounded-md gap-2 bg-accent/60">
               <button
                 type="button"
                 className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
-                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Create_table',
+                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'create_table',
                 })}
-                onClick={() => setActiveTab('Create_table')}
+                onClick={() => setActiveTab('create_table')}
               >
                 Create Table
               </button>
               <button
                 type="button"
                 className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
-                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Reasearch',
+                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'research',
                 })}
-                onClick={() => setActiveTab('Reasearch')}
+                onClick={() => setActiveTab('research')}
               >
-                Investors
+                Research
               </button>
               <button
                 type="button"
                 className={cn(' h-7 rounded-md cursor-pointer hover:border border-border', {
-                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'Edit_table',
+                  'shadow-[0px_0px_5px_2px_#cbd5e0] hover:bg-muted': activeTab === 'edit_table',
                 })}
-                onClick={() => setActiveTab('Edit_table')}
+                onClick={() => setActiveTab('edit_table')}
               >
                 Edit Table
               </button>

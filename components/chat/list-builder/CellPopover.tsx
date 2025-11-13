@@ -311,23 +311,22 @@ export function CardPopover({
         {cardList.length > 0 && (
           <div className="p-1.5 bg-background rounded-sm">
             <h4 className="font-semibold text-xs text-muted-foreground pb-2">Contacts:</h4>
-            <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto thin-scrollbar">
+            <div className="flex flex-col gap-1.5">
               {cardList.map((card, index) => {
                 const fallbackUrl = getAvatar(card?.title || '')
                 const link = card?.link || ''
                 const linkIsEmail = typeof link === 'string' && link.includes('@')
-
                 return (
                   <div
                     key={index}
-                    className="p-0.5 rounded-md flex items-center gap-2.5 border border-border transition-colors hover:bg-accent"
+                    className="px-2 py-1 rounded-md flex items-center gap-2.5 border border-border transition-colors hover:bg-accent"
                   >
                     <Image
                       src={card?.logo || fallbackUrl}
                       alt={card?.title || ''}
                       width={32}
                       height={32}
-                      className="rounded-full object-cover flex-shrink-0"
+                      className="rounded-full object-cover flex-shrink-0 overflow-hidden"
                       unoptimized
                       onError={e => {
                         ;(e.currentTarget as HTMLImageElement).src = fallbackUrl

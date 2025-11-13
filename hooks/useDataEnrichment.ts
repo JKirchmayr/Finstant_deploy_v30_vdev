@@ -13,8 +13,15 @@ import { v4 } from 'uuid'
  */
 export const useDataEnrichment = () => {
   const { user } = useAuthStore()
-  const { activeList, append, activeListData, updateListData, streamListData, setIsStreaming } =
-    useChatStore()
+  const {
+    activeList,
+    append,
+    activeListData,
+    updateListData,
+    streamListData,
+    setIsStreaming,
+    setIsReading,
+  } = useChatStore()
   const { setIsAddColumnSheetOpen } = useTableMatrix()
 
   // --- Derived State ---
@@ -132,7 +139,7 @@ export const useDataEnrichment = () => {
           if (eventType === 'list_row_cells' || eventType === 'list_row_evaluation') {
             const rowData = data || {}
             const itemId = rowData.ITEM_ID || rowData.webset_item_id
-
+            setIsReading(true)
             if (itemId) {
               const mapKey = itemId.toLowerCase()
               const currentEntity = listMap.get(mapKey) || {}
@@ -145,6 +152,7 @@ export const useDataEnrichment = () => {
           }
           if (eventType === 'task_completed') {
             setIsStreaming(false)
+            setIsReading(false)
           }
         }
         if (finalEventReceived) {
@@ -153,12 +161,14 @@ export const useDataEnrichment = () => {
             const finalListData = Array.from(listMap.values())
             updateListData(uuid, finalListData, schemaColumns)
           }
+          setIsReading(false)
           break
         }
       }
     } catch (error) {
       console.error('❌ Error during streaming:', error)
       setIsStreaming(false)
+      setIsReading(false)
       // Handle streaming errors appropriately
     }
   }
