@@ -343,6 +343,8 @@ const Chat = ({
     }
   }
 
+  console.log({ sessionId })
+
   const handleTaskId = async (
     taskId: number | string,
     listMeta: {
