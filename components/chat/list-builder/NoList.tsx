@@ -1,12 +1,12 @@
-import { PanelLeftOpenIcon } from 'lucide-react'
+import { MoveLeft, PanelLeftOpenIcon } from 'lucide-react'
 
 export function NoList() {
   const rows = 20
   const cols = 12
 
   return (
-    <div className="relative w-full h-full bg-muted/30 border-border border-l flex items-center justify-center">
-      <div
+    <div className="relative w-full h-full bg-muted/30 border-l-1 flex items-center justify-center">
+      {/* <div
         className="absolute inset-0 pointer-events-none select-none"
         style={{
           display: 'grid',
@@ -26,13 +26,13 @@ export function NoList() {
             />
           ))
         )}
-      </div>
+      </div> */}
 
       <div className="relative z-10 text-center space-y-4 bg-background/50 h-full w-full flex flex-col items-center justify-center">
-        <p className="text-sm text-muted-foreground font-medium">This table is empty</p>
+        <p className="text-sm text-gray-400 font-medium">Your workspace is empty</p>
         <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <PanelLeftOpenIcon className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground font-medium">
+          <MoveLeft className="h-4 w-4 text-gray-400" />
+          <span className="text-sm text-gray-400 font-medium">
             Start your analysis in the chatbot
           </span>
         </div>

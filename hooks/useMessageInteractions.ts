@@ -39,7 +39,7 @@ export const useMessageInteractions = ({
       const schemaColumns =
         events.find((event: any) => event.event === 'list_schema')?.data?.columns || []
 
-      //console.log(listDetails)
+      console.log(listDetails)
       // console.log({ schemaColumns })
 
       const profile = listDetails?.list_details
@@ -118,7 +118,7 @@ export const useMessageInteractions = ({
     const itemCount =
       cardData?.profile?.estimated_list_item_count || cardData?.estimated_list_count || list.length
 
-    //  console.log({ itemCount, id, list_id, message_id, cardData, listLength: list.length })
+    console.log({ itemCount, id, list_id, message_id, cardData, listLength: list.length })
 
     setType(normalizeListType(type))
     setTitle(title)
@@ -136,7 +136,7 @@ export const useMessageInteractions = ({
       list,
       itemCount,
       normalizeListType(type),
-      cardData?.profile?.columns || [],
+      cardData?.columns || cardData?.profile?.columns || [],
       false
     )
   }

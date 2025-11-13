@@ -27,8 +27,18 @@ const dataTypes = ['text', 'number', 'date', 'link']
 
 export function AddColumnSheet() {
   const { user } = useAuthStore()
-  const { activeList, activeListMessageId, messages, setMessages, activeListData, sessionId } =
-    useChatStore()
+  const {
+    activeList,
+    activeListMessageId,
+    messages,
+    setMessages,
+    activeListData,
+    sessionId,
+    updateListData,
+    streamListData,
+    openListPanel,
+    activeListItemCount,
+  } = useChatStore()
   const { setIsAddColumnSheetOpen, isAddColumnSheetOpen } = useTableMatrix()
   const [selectedTab, setSelectedTab] = useState<'available-fields' | 'data-discovery'>(
     'available-fields'
@@ -36,7 +46,7 @@ export function AddColumnSheet() {
   const [columns, setColumns] = useState<SchemaColumnType | null>(null)
   const [outputDataType, setOutputDataType] = useState<string>('text')
   const [prompt, setPrompt] = useState<string>('')
-  // console.log({ activeListData })
+  console.log({ activeListData })
   const userId = user?.user_id ?? ''
   const listId =
     Array.isArray(activeListData) &&
@@ -111,6 +121,7 @@ export function AddColumnSheet() {
       const data = await response.json()
       if (data?.task_id) {
         handleTaskId(data.task_id)
+        setIsAddColumnSheetOpen(false)
         return
       }
     } catch (error) {
@@ -156,6 +167,7 @@ export function AddColumnSheet() {
       setIsAddColumnSheetOpen(false)
       if (data?.task_id) {
         handleTaskId(data.task_id)
+        setIsAddColumnSheetOpen(false)
         return
       }
       toast.error('Unexpected response from server. Please try again.')
@@ -170,8 +182,17 @@ export function AddColumnSheet() {
     console.log('task started', taskId)
     let processingBuffer = ''
     const uuid = v4()
-    let schemaColumns: any[] = []
+    let schemaColumns: any[] = activeList.columns || []
     const listMap = new Map<string, any>()
+    if (Array.isArray(activeListData)) {
+      activeListData.forEach(item => {
+        const itemId = item.ITEM_ID || item.webset_item_id || item.item_id
+        if (itemId) {
+          const mapKey = String(itemId).toLowerCase()
+          listMap.set(mapKey, item)
+        }
+      })
+    }
 
     try {
       const response = await fetch(
@@ -204,14 +225,6 @@ export function AddColumnSheet() {
       while (true) {
         const { done, value } = await reader.read()
         if (done) {
-          // if (processingBuffer.trim()) {
-          //   append({ role: 'assistant', content: processingBuffer })
-          //   processingBuffer = ''
-          // }
-          // if (listMap.size > 0) {
-          //   updateListData(uuid, Array.from(listMap.values()), schemaColumns)
-          // }
-          finalEventReceived = true
           break
         }
 
@@ -227,159 +240,60 @@ export function AddColumnSheet() {
 
           const { data, event: eventType } = parsed
           console.log({ data, eventType })
-          //   scrollToBottom()
-          //   if (parsed?.data?.session_id && !sessionId) {
-          //     setSessionId(parsed.data.session_id)
-          //   }
 
-          //   if (eventType === 'loading') {
-          //     setIsSearching('searching')
-          //   }
+          if (eventType === 'list_schema') {
+            const listSchemaData = data || {}
+            schemaColumns = Array.isArray(listSchemaData?.columns) ? listSchemaData.columns : []
+            openListPanel(
+              activeListMessageId || '',
+              activeList.title,
+              activeListData,
+              activeListItemCount,
+              data.list_type,
+              schemaColumns,
+              false
+            )
+            // Don't update message yet; wait for rows to arrive first so we update with both schema and data
+          }
 
-          //   //----New event for ending search------
-          //   if (eventType === 'WEBSET_IDLE') {
-          //     setIsSearching('idle')
-          //   }
+          if (eventType === 'list_row_cells' || eventType === 'list_row_evaluation') {
+            const rowData = data || {}
 
-          //   if (data?.meta?.stage === 'final') {
-          //     setIsSearching('idle')
-          //     setIsReading(false)
-          //     if (!id && sessionId && isCopilot) {
-          //       window.history.replaceState({}, '', `/sessions/${sessionId}`)
-          //     }
-          //     if (processingBuffer.trim()) {
-          //       append({ role: 'assistant', content: processingBuffer })
-          //       processingBuffer = ''
-          //       setIsStreaming(false)
-          //     }
-          //     if (listMap.size > 0) {
-          //       const finalListData = Array.from(listMap.values())
-          //       updateListData(uuid, finalListData, schemaColumns)
-          //     }
-          //     break
-          //   }
+            const itemId = rowData.ITEM_ID || rowData.webset_item_id || rowData.item_id
 
-          //   //------if searching web-------
-          //   if (eventType === 'web_search') {
-          //     const webSearchStage = data?.meta?.stage
-          //     if (webSearchStage === 'init') {
-          //       setIsSearching('web')
-          //     }
-          //   }
+            if (itemId) {
+              const mapKey = String(itemId).toLowerCase()
+              const currentEntity = listMap.get(mapKey) || {}
 
-          //   if (eventType === 'text') {
-          //     if (data?.meta?.stage === 'processing' || data?.meta?.stage === 'summary') {
-          //       setIsSearching('idle')
-          //       processingBuffer += data?.text || ''
-          //       setStreamingMessage(processingBuffer)
-          //     }
-          //   }
+              // merge row data, preserving cells structure from backend
+              const mergedRow = {
+                ...currentEntity,
+                ...rowData,
+                // ensure cells are properly preserved/merged
+                cells: {
+                  ...(currentEntity?.cells || {}),
+                  ...(rowData?.cells || {}),
+                },
+              }
 
-          //   if (eventType === 'list_schema') {
-          //     const listSchemaData = data || {}
-          //     schemaColumns = Array.isArray(listSchemaData?.columns) ? listSchemaData.columns : []
-
-          //     // Update active list with columns
-          //     if (listMeta) {
-          //       openListPanel(
-          //         uuid,
-          //         listMeta.title,
-          //         [],
-          //         listMeta.itemCount,
-          //         listMeta.type,
-          //         schemaColumns,
-          //         false
-          //       )
-          //     }
-          //     if (schemaColumns.length > 0) {
-          //       setIsReading(true)
-          //       setNewColumns(schemaColumns)
-          //     }
-          //   }
-
-          //   if (eventType === 'list_row_cells' || eventType === 'list_row_evaluation') {
-          //     const rowData = data || {}
-
-          //     const itemId = rowData.ITEM_ID || rowData.webset_item_id
-
-          //     if (rowData?.WEBSET_ID && !websetId) {
-          //       setWebsetId(rowData?.WEBSET_ID)
-          //     }
-
-          //     if (itemId) {
-          //       const mapKey = itemId.toLowerCase()
-          //       const currentEntity = listMap.get(mapKey) || {}
-
-          //       listMap.set(mapKey, {
-          //         ...currentEntity,
-          //         ...rowData,
-          //       })
-
-          //       streamListData(Array.from(listMap.values()))
-          //     }
-          //   }
-        }
-        if (finalEventReceived) {
-          break // This will exit the 'while' loop
+              listMap.set(mapKey, mergedRow)
+              const currentList = Array.from(listMap.values())
+              streamListData(currentList)
+              // also update the message stored list if we have a message id
+              if (activeListMessageId)
+                updateListData(activeListMessageId, currentList, schemaColumns)
+            }
+          }
         }
       }
     } catch (error) {
       console.error('❌ Error during streaming:', error)
-      //   if (error instanceof Error) {
-      //     if (error.name === 'AbortError') {
-      //       append({
-      //         role: 'assistant',
-      //         content: processingBuffer,
-      //       })
-      //       append({
-      //         role: 'assistant',
-      //         content: '***Manually stopped the request.*** 🚫',
-      //       })
-      //       if (listMap.size > 0) {
-      //         const finalListData = Array.from(listMap.values())
-      //         updateListData(uuid, finalListData, schemaColumns)
-      //       }
-      //     } else {
-      //       append({
-      //         role: 'assistant',
-      //         content: `Error: ${error.message}`,
-      //       })
-      //       scrollToBottom()
-      //     }
-      //   } else {
-      //     append({
-      //       role: 'assistant',
-      //       content: 'An error occurred while processing your request.',
-      //     })
-      //   }
-
-      //   setIsStreaming(false)
-      //   setStreamingMessage('')
-      //   controllerRef.current = null
-      //   if (scrollTimeoutRef.current) {
-      //     clearTimeout(scrollTimeoutRef.current)
-      //     scrollTimeoutRef.current = null
-      //   }
-      // } finally {
-      //   if (!id && sessionId && isCopilot) {
-      //     window.history.replaceState({}, '', `/sessions/${sessionId}`)
-      //   }
-      //   queryClient.invalidateQueries({ queryKey: ['sessions'] })
-      //   setIsStreaming(false)
-      //   setIsSearching('idle')
-      //   setStreamingMessage('')
-      //   setIsReading(false)
-      //   controllerRef.current = null
-      //   if (scrollTimeoutRef.current) {
-      //     clearTimeout(scrollTimeoutRef.current)
-      //     scrollTimeoutRef.current = null
-      //   }
     }
   }
 
-  // useEffect(() => {
-  //   setColumns(null)
-  // }, [isAddColumnSheetOpen])
+  useEffect(() => {
+    setColumns(null)
+  }, [isAddColumnSheetOpen])
 
   return (
     <Sheet open={isAddColumnSheetOpen} onOpenChange={setIsAddColumnSheetOpen}>

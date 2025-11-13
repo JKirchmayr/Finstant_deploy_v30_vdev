@@ -48,15 +48,15 @@ export const Messages = ({
         return (
           <div
             key={i}
-            className={cn('flex ', {
-              'justify-end': isUser,
-              'justify-start': !isUser,
-            })}
+            // className={cn('flex ', {
+            //   'justify-end': isUser,
+            //   'justify-start': !isUser,
+            // })}
+            className={cn('flex justify-start')}
           >
             <div
-              className={cn('max-w-auto text-sm leading-relaxed px-1 py-1 rounded-md', {
-                'ml-auto bg-secondary/40 border sticky top-0 z-30 font-normal px-4 py-1 rounded-md max-w-sm  ':
-                  isUser,
+              className={cn('w-full text-sm leading-relaxed px-1 py-1 rounded-md', {
+                'bg-secondary/40 border sticky top-0 z-30 font-normal px-1 py-1 rounded-md': isUser,
                 'text-gray-800 border-none rounded-md ': !isUser,
               })}
             >

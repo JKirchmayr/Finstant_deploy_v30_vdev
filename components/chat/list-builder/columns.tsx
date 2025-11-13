@@ -12,7 +12,6 @@ import { SchemaColumnType } from '../chat.types'
 import { RowHeightValue } from '@/types/data-grid'
 import { useTableMatrix } from '../TableMatrixContext'
 
-
 const toTitle = (key: string) => {
   if (!key) return ''
   return key
@@ -69,7 +68,7 @@ export const generateColumns = (
   const { isReading } = useChatStore()
   const schemaColumns = Array.isArray(schemaColumnsInput) ? (schemaColumnsInput as any[]) : []
   // icon mapping now handled inside DynamicHeader
-
+  console.log(schemaColumns)
   const sorted = [...schemaColumns].sort(
     (a, b) => (a?.column_position || 0) - (b?.column_position || 0)
   )

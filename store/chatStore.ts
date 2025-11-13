@@ -30,7 +30,7 @@ type ChatStore = {
     isLoading?: boolean
   ) => void
   clearActiveList: () => void
-  activeListData: string[]
+  activeListData: any[]
   setActiveListData: (data: string[]) => void
   activeListItemCount: number
   openListPanel: (
@@ -139,11 +139,22 @@ export const useChatStore = create<ChatStore>()((set, get) => ({
       ),
     })),
   updateListData: (id, list, columns) =>
-    set(state => ({
-      messages: state.messages.map(message =>
+    set(state => {
+      const updatedMessages = state.messages.map(message =>
         message.id === id ? { ...message, data: { ...message.data, list, columns } } : message
-      ),
-    })),
+      )
+      if (state.activeListMessageId === id) {
+        return {
+          messages: updatedMessages,
+          activeList: { ...state.activeList, columns: columns || [] },
+          activeListData: list || [],
+        }
+      }
+
+      return {
+        messages: updatedMessages,
+      }
+    }),
   clearMessages: () => set({ messages: [] }),
   get inlineCards() {
     return get().messages.filter(message => message.role === 'inline_card')

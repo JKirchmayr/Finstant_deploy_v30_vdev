@@ -30,6 +30,7 @@ function transformRowToEntityData(row: any): EntityData {
 }
 
 interface CellData {
+  column_id: any
   key: string
   value: any
   type: string
@@ -85,7 +86,8 @@ export function DynamicCell({
   const cellType = (cell.type || '').toLowerCase()
   const value = cell.value
 
-  // console.log({ rest })
+  console.log({ rest })
+  console.log(cell)
 
   // URL type cell
   if (cellType === 'url') {
@@ -103,7 +105,15 @@ export function DynamicCell({
     )
   }
 
-  if (cell.key.toLowerCase() === 'employees' || cell.key === 'CONTACT_INFO') {
+  if (cell.key.toUpperCase() === 'CONTACTS') {
+    const cardsFromCell = Array.isArray((cell as any).cards)
+      ? (cell as any).cards
+      : Array.isArray(value)
+        ? value
+        : []
+
+    const displayText = typeof value === 'string' ? value : `${cardsFromCell.length} contacts found`
+
     return (
       <CardPopover
         trigger={
@@ -116,19 +126,13 @@ export function DynamicCell({
               overflow: 'hidden',
             }}
           >
-            {value}
+            {displayText}
           </span>
         }
-      >
-        {Array.isArray(value)
-          ? value.map((person: any) => (
-              <div key={person.id}>
-                <Image src={person.logo} alt={person.name} width={24} height={24} />
-                <span>{person.name}</span>
-              </div>
-            ))
-          : value}
-      </CardPopover>
+        cards={cardsFromCell}
+        reasoning={cell.reasoning}
+        sources={cell.sources}
+      />
     )
   }
 

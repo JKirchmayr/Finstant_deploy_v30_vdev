@@ -178,31 +178,29 @@ export function DescriptionPopover({
 
 interface CardPopoverProps {
   trigger: React.ReactNode
-  children: React.ReactNode
+  children?: React.ReactNode
   triggerClassName?: string
   contentClassName?: string
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
   matchWidth?: boolean
   contentProps?: React.ComponentProps<typeof PopoverContent>
+  cards?: Array<{
+    link?: string
+    title?: string
+    subtitle?: string
+    card_type?: string
+    logo?: string
+  }>
+  reasoning?: string // 👈 Add this line
+  sources?: Array<{
+    // 👈 Add this object array
+    reasoning?: string
+    snippet?: string
+    url?: string
+  }>
 }
 
-const cards = [
-  {
-    card_type: 'contact',
-    logo: 'https://via.placeholder.com/24',
-    title: 'Max Mustermann',
-    subtitle: 'Managing Partner',
-    link: 'max@mustermann.com',
-  },
-  {
-    card_type: 'contact',
-    logo: 'https://via.placeholder.com/24',
-    title: 'Max Musterma',
-    subtitle: 'Managing Partner',
-    link: 'max@mustermann.com',
-  },
-]
 const getAvatar = (name: string) => {
   return `https://ui-avatars.com/api/?name=${name.replace(
     ' ',
@@ -216,61 +214,195 @@ const ensureProtocol = (url?: string) => {
   return u.startsWith('http') ? u : `https://${u}`
 }
 
+// export function CardPopover({
+//   trigger,
+//   children,
+//   triggerClassName,
+//   contentClassName,
+//   contentProps,
+//   cards,
+// }: CardPopoverProps) {
+//   const cardList = Array.isArray(cards) && cards.length > 0 ? cards : placeholderCards
+
+//   return (
+//     <CellPopover
+//       trigger={trigger}
+//       triggerClassName={triggerClassName}
+//       contentClassName={cn('max-w-xs p-1.5', contentClassName)}
+//       contentProps={contentProps}
+//     >
+//       <div className="p-1.5 bg-background rounded-sm">
+//         <h4 className="font-semibold text-xs text-muted-foreground pb-2">Contacts:</h4>
+//         <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto">
+//           {cardList.map((card, index) => {
+//             const fallbackUrl = getAvatar(card?.title || '')
+//             const link = card?.link || ''
+//             const linkIsEmail = typeof link === 'string' && link.includes('@')
+
+//             return (
+//               <div
+//                 key={index}
+//                 className="p-0.5 rounded-md flex items-center gap-2.5 border border-border transition-colors hover:bg-accent"
+//               >
+//                 <Image
+//                   src={card?.logo || fallbackUrl}
+//                   alt={card?.title || ''}
+//                   width={32}
+//                   height={32}
+//                   className="rounded-full object-cover flex-shrink-0"
+//                   unoptimized
+//                   onError={e => {
+//                     ;(e.currentTarget as HTMLImageElement).src = fallbackUrl
+//                   }}
+//                 />
+
+//                 <div className="space-y-0 leading-tight">
+//                   <p className="font-semibold text-sm">{card?.title}</p>
+//                   <p className="text-xs text-muted-foreground">{card?.subtitle}</p>
+
+//                   <a
+//                     href={linkIsEmail ? `mailto:${link}` : ensureProtocol(link)}
+//                     target={linkIsEmail ? undefined : '_blank'}
+//                     rel={linkIsEmail ? undefined : 'noopener noreferrer'}
+//                     className="text-xs text-blue-600 hover:underline break-all"
+//                     onClick={e => e.stopPropagation()}
+//                   >
+//                     {link}
+//                   </a>
+//                 </div>
+//               </div>
+//             )
+//           })}
+//         </div>
+//       </div>
+//     </CellPopover>
+//   )
+// }
 export function CardPopover({
   trigger,
   children,
   triggerClassName,
   contentClassName,
   contentProps,
+  cards,
+  reasoning,
+  sources,
 }: CardPopoverProps) {
+  const cardList = Array.isArray(cards) ? cards : []
+
+  const getDomain = (url?: string) => {
+    if (!url) return ''
+    try {
+      const urlObj = new URL(ensureProtocol(url) || url)
+      return urlObj.hostname.replace('www.', '')
+    } catch {
+      return url
+    }
+  }
+
   return (
     <CellPopover
       trigger={trigger}
       triggerClassName={triggerClassName}
-      contentClassName={cn('max-w-xs p-1.5', contentClassName)}
+      contentClassName={cn('max-w-xs p-0.5', contentClassName)}
+      contentProps={contentProps}
     >
-      <div className="p-2 bg-background rounded-sm">
-        <h4 className="font-semibold text-xs text-muted-foreground pb-2">Contacts:</h4>
-        <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto">
-          {cards.map((card, index) => {
-            const fallbackUrl = getAvatar(card.title)
-            const linkIsEmail = card.link.includes('@')
+      <div className=" space-y-1 ">
+        {cardList.length > 0 && (
+          <div className="p-1.5 bg-background rounded-sm">
+            <h4 className="font-semibold text-xs text-muted-foreground pb-2">Contacts:</h4>
+            <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto thin-scrollbar">
+              {cardList.map((card, index) => {
+                const fallbackUrl = getAvatar(card?.title || '')
+                const link = card?.link || ''
+                const linkIsEmail = typeof link === 'string' && link.includes('@')
 
-            return (
-              <div
-                key={index}
-                className="p-2 rounded-md flex items-center gap-2.5 border border-border transition-colors hover:bg-accent"
-              >
-                <Image
-                  src={card.logo || fallbackUrl}
-                  alt={card.title}
-                  width={32}
-                  height={32}
-                  className="rounded-full object-cover flex-shrink-0"
-                  unoptimized
-                  onError={e => {
-                    ;(e.currentTarget as HTMLImageElement).src = fallbackUrl
-                  }}
-                />
-
-                <div className="space-y-0 leading-tight">
-                  <p className="font-semibold text-sm">{card.title}</p>
-                  <p className="text-xs text-muted-foreground">{card.subtitle}</p>
-
-                  <a
-                    href={linkIsEmail ? `mailto:${card.link}` : ensureProtocol(card.link)}
-                    target={linkIsEmail ? undefined : '_blank'}
-                    rel={linkIsEmail ? undefined : 'noopener noreferrer'}
-                    className="text-xs text-blue-600 hover:underline break-all"
-                    onClick={e => e.stopPropagation()}
+                return (
+                  <div
+                    key={index}
+                    className="p-0.5 rounded-md flex items-center gap-2.5 border border-border transition-colors hover:bg-accent"
                   >
-                    {card.link}
-                  </a>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                    <Image
+                      src={card?.logo || fallbackUrl}
+                      alt={card?.title || ''}
+                      width={32}
+                      height={32}
+                      className="rounded-full object-cover flex-shrink-0"
+                      unoptimized
+                      onError={e => {
+                        ;(e.currentTarget as HTMLImageElement).src = fallbackUrl
+                      }}
+                    />
+
+                    <div className="space-y-0 leading-tight">
+                      <p className="font-semibold text-sm">{card?.title}</p>
+                      <p className="text-xs text-muted-foreground">{card?.subtitle}</p>
+
+                      <a
+                        href={linkIsEmail ? `mailto:${link}` : ensureProtocol(link)}
+                        target={linkIsEmail ? undefined : '_blank'}
+                        rel={linkIsEmail ? undefined : 'noopener noreferrer'}
+                        className="text-xs text-blue-600 hover:underline break-all"
+                        onClick={e => e.stopPropagation()}
+                      >
+                        {link}
+                      </a>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {reasoning && (
+          <div className="text-xs p-1.5 rounded-sm bg-background space-y-1 border-t border-border pt-2">
+            <p className="font-semibold ">Reasoning:</p>
+            <p className="text-xs">{reasoning}</p>
+          </div>
+        )}
+
+        {sources && sources.length > 0 && (
+          <div className="flex gap-2 p-1.5 py-2 rounded-sm bg-background items-center border-t border-border">
+            <p className="font-semibold ">References:</p>
+            <div className="flex gap-1 flex-wrap">
+              {sources.map((source, index: number) => {
+                const favicon = getFavicon(source.url || '')
+                return (
+                  <div key={index}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link
+                          href={ensureProtocol(source.url) || ''}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {favicon ? (
+                            <Image
+                              src={favicon}
+                              alt="icon"
+                              width={18}
+                              height={18}
+                              className="border border-border rounded-sm"
+                            />
+                          ) : (
+                            <Globe className="size-4 text-blue-600 mt-0.5 " />
+                          )}
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        className="max-w-xs max-h-40 overflow-y-auto thin-scrollbar bg-background text-foreground border border-border"
+                        side="bottom"
+                      >
+                        <p className="text-xs whitespace-pre-wrap">{source.snippet}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </CellPopover>
   )

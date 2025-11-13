@@ -52,6 +52,7 @@ const Chat = ({
   const [websetId, setWebsetId] = useState<string>('')
   const [newColumns, setNewColumns] = useState<any[]>([])
   const [taskId, setTaskId] = useState<number | string>('')
+  console.log(isStreaming)
 
   const endRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<AbortController | null>(null)
@@ -132,6 +133,7 @@ const Chat = ({
     setInput('')
     scrollToBottom()
     setIsStreaming(true)
+    console.log('isStreaming -> true (handleTaskId)')
     setIsReading(false)
     setIsSearching('streaming')
 
@@ -176,6 +178,9 @@ const Chat = ({
           if (listMap.size > 0) {
             updateListData(uuid, Array.from(listMap.values()), schemaColumns)
           }
+          // // Ensure UI streaming flag is cleared immediately when the stream ends
+          // setIsStreaming(false)
+          // console.log('isStreaming -> false (stream done)')
           finalEventReceived = true
           break
         }
@@ -277,11 +282,13 @@ const Chat = ({
             })
             // If taskId is present, handle it separately
             if (taskId) {
-              handleTaskId(taskId, listMeta)
-              return
+              // pass the message uuid so the task stream updates the same inline card
+              handleTaskId(taskId, listMeta, parsed.data.session_id, uuid)
+              break
             }
           }
         }
+        console.log('absd')
         if (finalEventReceived) {
           break // This will exit the 'while' loop
         }
@@ -316,7 +323,7 @@ const Chat = ({
         })
       }
 
-      setIsStreaming(false)
+      // setIsStreaming(false)
       setStreamingMessage('')
       controllerRef.current = null
       if (scrollTimeoutRef.current) {
@@ -324,22 +331,22 @@ const Chat = ({
         scrollTimeoutRef.current = null
       }
     } finally {
-      console.log('finally')
-      if (!id && sessionId && isCopilot) {
-        window.history.replaceState({}, '', `/sessions/${sessionId}`)
-      }
-      if (!taskId) {
-        queryClient.invalidateQueries({ queryKey: ['sessions'] })
-        setIsStreaming(false)
-        setIsSearching('idle')
-        setStreamingMessage('')
-        setIsReading(false)
-        controllerRef.current = null
-        if (scrollTimeoutRef.current) {
-          clearTimeout(scrollTimeoutRef.current)
-          scrollTimeoutRef.current = null
-        }
-      }
+      // console.log('finally')
+      // if (!id && sessionId && isCopilot) {
+      //   window.history.replaceState({}, '', `/sessions/${sessionId}`)
+      // }
+      // if (!taskId) {
+      //   queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      //   setIsStreaming(false)
+      //   setIsSearching('idle')
+      //   setStreamingMessage('')
+      //   setIsReading(false)
+      //   controllerRef.current = null
+      //   if (scrollTimeoutRef.current) {
+      //     clearTimeout(scrollTimeoutRef.current)
+      //     scrollTimeoutRef.current = null
+      //   }
+      // }
     }
   }
 
@@ -351,14 +358,17 @@ const Chat = ({
       title: string
       type: 'company' | 'investor' | 'transaction' | 'people'
       itemCount: number
-    } | null
+    } | null,
+    sessionId: string,
+    messageId?: string
   ) => {
     if (!taskId || !listMeta) return
     console.log('task started', taskId)
     let processingBuffer = ''
-    const uuid = v4()
+    const uuid = messageId ?? v4()
     let schemaColumns: any[] = []
     const listMap = new Map<string, any>()
+    setIsStreaming(true)
 
     try {
       const response = await fetch(`${backendURL}/api/tasks/${taskId}/stream`, {
@@ -416,17 +426,9 @@ const Chat = ({
             setSessionId(parsed.data.session_id)
           }
 
-          if (eventType === 'loading') {
-            setIsSearching('searching')
-          }
-
-          //----New event for ending search------
-          if (eventType === 'WEBSET_IDLE') {
-            setIsSearching('idle')
-          }
-
           if (data?.meta?.stage === 'final') {
             setIsSearching('idle')
+            setIsStreaming(false)
             setIsReading(false)
             if (!id && sessionId && isCopilot) {
               window.history.replaceState({}, '', `/sessions/${sessionId}`)
@@ -441,22 +443,6 @@ const Chat = ({
               updateListData(uuid, finalListData, schemaColumns)
             }
             break
-          }
-
-          //------if searching web-------
-          if (eventType === 'web_search') {
-            const webSearchStage = data?.meta?.stage
-            if (webSearchStage === 'init') {
-              setIsSearching('web')
-            }
-          }
-
-          if (eventType === 'text') {
-            if (data?.meta?.stage === 'processing' || data?.meta?.stage === 'summary') {
-              setIsSearching('idle')
-              processingBuffer += data?.text || ''
-              setStreamingMessage(processingBuffer)
-            }
           }
 
           if (eventType === 'list_schema') {
@@ -475,6 +461,11 @@ const Chat = ({
                 false
               )
             }
+            const currentList = Array.from(listMap.values())
+            // update the inline message that represents this list (if present)
+            updateListData(uuid, currentList, schemaColumns)
+            streamListData(currentList)
+
             if (schemaColumns.length > 0) {
               setIsReading(true)
               setNewColumns(schemaColumns)
@@ -499,12 +490,15 @@ const Chat = ({
                 ...rowData,
               })
 
-              streamListData(Array.from(listMap.values()))
+              const currentList = Array.from(listMap.values())
+              streamListData(currentList)
+              // keep the inline message in sync with incoming rows
+              updateListData(uuid, currentList, schemaColumns)
             }
           }
-        }
-        if (finalEventReceived) {
-          break // This will exit the 'while' loop
+          if (eventType === 'task_completed') {
+            setIsStreaming(false)
+          }
         }
       }
     } catch (error) {
