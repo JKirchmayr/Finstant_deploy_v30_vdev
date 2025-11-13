@@ -51,6 +51,7 @@ const Chat = ({
   const [streamId, setStreamId] = useState<string>('')
   const [websetId, setWebsetId] = useState<string>('')
   const [newColumns, setNewColumns] = useState<any[]>([])
+  const [taskId, setTaskId] = useState<number | string>('')
 
   const endRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<AbortController | null>(null)
@@ -252,11 +253,13 @@ const Chat = ({
             const itemCount = listCardData.estimated_list_item_count || 0
             const listCardTitle = listCardData.list_title || 'List'
             const entityType = listCardData.entity_type || 'company'
+            const taskId = listCardData.task_id || ''
+
             setIsSearching('idle')
             listMeta = { title: listCardTitle, type: entityType, itemCount }
             // Open panel in loading state without columns; will update when list_schema arrives
-            openListPanel(uuid, listCardTitle, [], itemCount, entityType, [], true)
-            setListProfileData([])
+            // openListPanel(uuid, listCardTitle, [], itemCount, entityType, [], true)
+            // setListProfileData([])
             setIsSearching('searching')
             append({
               id: uuid,
@@ -272,6 +275,186 @@ const Chat = ({
                 list: [],
               },
             })
+            // If taskId is present, handle it separately
+            if (taskId) {
+              handleTaskId(taskId, listMeta)
+              return
+            }
+          }
+        }
+        if (finalEventReceived) {
+          break // This will exit the 'while' loop
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error during streaming:', error)
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          append({
+            role: 'assistant',
+            content: processingBuffer,
+          })
+          append({
+            role: 'assistant',
+            content: '***Manually stopped the request.*** 🚫',
+          })
+          if (listMap.size > 0) {
+            const finalListData = Array.from(listMap.values())
+            updateListData(uuid, finalListData, schemaColumns)
+          }
+        } else {
+          append({
+            role: 'assistant',
+            content: `Error: ${error.message}`,
+          })
+          scrollToBottom()
+        }
+      } else {
+        append({
+          role: 'assistant',
+          content: 'An error occurred while processing your request.',
+        })
+      }
+
+      setIsStreaming(false)
+      setStreamingMessage('')
+      controllerRef.current = null
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current)
+        scrollTimeoutRef.current = null
+      }
+    } finally {
+      console.log('finally')
+      if (!id && sessionId && isCopilot) {
+        window.history.replaceState({}, '', `/sessions/${sessionId}`)
+      }
+      if (!taskId) {
+        queryClient.invalidateQueries({ queryKey: ['sessions'] })
+        setIsStreaming(false)
+        setIsSearching('idle')
+        setStreamingMessage('')
+        setIsReading(false)
+        controllerRef.current = null
+        if (scrollTimeoutRef.current) {
+          clearTimeout(scrollTimeoutRef.current)
+          scrollTimeoutRef.current = null
+        }
+      }
+    }
+  }
+
+  const handleTaskId = async (
+    taskId: number | string,
+    listMeta: {
+      title: string
+      type: 'company' | 'investor' | 'transaction' | 'people'
+      itemCount: number
+    } | null
+  ) => {
+    if (!taskId || !listMeta) return
+    console.log('task started', taskId)
+    let processingBuffer = ''
+    const uuid = v4()
+    let schemaColumns: any[] = []
+    const listMap = new Map<string, any>()
+
+    try {
+      const response = await fetch(`${backendURL}/api/tasks/${taskId}/stream`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          'user-id': userId,
+          'session-id': sessionId || '',
+        },
+
+        // signal: controllerRef.current.signal,
+      })
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error('No reader available.')
+
+      const decoder = new TextDecoder()
+
+      // let listCardTitle = 'Company List'
+      let leftoverChunk = ''
+      let finalEventReceived = false
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) {
+          if (processingBuffer.trim()) {
+            append({ role: 'assistant', content: processingBuffer })
+            processingBuffer = ''
+          }
+          if (listMap.size > 0) {
+            updateListData(uuid, Array.from(listMap.values()), schemaColumns)
+          }
+          finalEventReceived = true
+          break
+        }
+
+        leftoverChunk += decoder.decode(value, { stream: true })
+        const events = leftoverChunk.split('\n\n')
+        leftoverChunk = events.pop() || ''
+
+        for (const event of events) {
+          if (!event.trim() || !event.startsWith('data:')) continue
+          const cleaned = event.replace(/^data:/, '').trim()
+          const parsed = tryParseJSON(cleaned)
+          if (!parsed) continue
+
+          const { data, event: eventType } = parsed
+          console.log({ data, eventType })
+          scrollToBottom()
+          if (parsed?.data?.session_id && !sessionId) {
+            setSessionId(parsed.data.session_id)
+          }
+
+          if (eventType === 'loading') {
+            setIsSearching('searching')
+          }
+
+          //----New event for ending search------
+          if (eventType === 'WEBSET_IDLE') {
+            setIsSearching('idle')
+          }
+
+          if (data?.meta?.stage === 'final') {
+            setIsSearching('idle')
+            setIsReading(false)
+            if (!id && sessionId && isCopilot) {
+              window.history.replaceState({}, '', `/sessions/${sessionId}`)
+            }
+            if (processingBuffer.trim()) {
+              append({ role: 'assistant', content: processingBuffer })
+              processingBuffer = ''
+              setIsStreaming(false)
+            }
+            if (listMap.size > 0) {
+              const finalListData = Array.from(listMap.values())
+              updateListData(uuid, finalListData, schemaColumns)
+            }
+            break
+          }
+
+          //------if searching web-------
+          if (eventType === 'web_search') {
+            const webSearchStage = data?.meta?.stage
+            if (webSearchStage === 'init') {
+              setIsSearching('web')
+            }
+          }
+
+          if (eventType === 'text') {
+            if (data?.meta?.stage === 'processing' || data?.meta?.stage === 'summary') {
+              setIsSearching('idle')
+              processingBuffer += data?.text || ''
+              setStreamingMessage(processingBuffer)
+            }
           }
 
           if (eventType === 'list_schema') {
@@ -296,13 +479,7 @@ const Chat = ({
             }
           }
 
-          if (
-            // eventType === 'ENTITY_PROPERTIES' ||
-            // eventType === 'ENTITY_EVALUATIONS' ||
-            // eventType === 'ENTITY_ENRICHMENTS' ||
-            eventType === 'list_row_cells' ||
-            eventType === 'list_row_evaluation'
-          ) {
+          if (eventType === 'list_row_cells' || eventType === 'list_row_evaluation') {
             const rowData = data || {}
 
             const itemId = rowData.ITEM_ID || rowData.webset_item_id

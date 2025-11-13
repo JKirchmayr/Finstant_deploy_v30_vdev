@@ -42,6 +42,7 @@ export const PromptField = ({
     setLocalInput('')
     await handleSend(e, localInput)
   }
+
   return (
     <div className="relative">
       <AnimatePresence>

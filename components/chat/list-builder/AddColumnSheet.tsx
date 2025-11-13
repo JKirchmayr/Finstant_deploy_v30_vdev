@@ -56,7 +56,7 @@ export function AddColumnSheet() {
     typeof activeListData[0] === 'object'
       ? ((activeListData[0] as { session_id?: string }).session_id ?? null)
       : null
-
+  // console.log({ activeList })
   const availableColumns =
     activeList?.columns?.filter((column: SchemaColumnType) => column.default_visible === false) ||
     []
@@ -87,7 +87,7 @@ export function AddColumnSheet() {
   // }
 
   //   console.log({ activeListMessageId })
-  console.log({ listId, websetId, userId, sessionId, listSessionId })
+  // console.log({ listId, websetId, userId, sessionId, listSessionId })
 
   const handleSend = async () => {
     const listMap = new Map<string, any>()
